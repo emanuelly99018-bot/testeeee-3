@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Controle da Pulseira</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body { text-align:center; font-family:Arial; margin-top:50px; }
+    #controle { display:none; }
+    #bpm { font-size: 30px; margin-top:20px; color:darkred; }
+  </style>
+</head>
+<body>
+  <h1>Login da Pulseira</h1>
+  <input type="text" id="pulseiraID" placeholder="Digite o ID da pulseira">
+  <button onclick="logar()">Entrar</button>
+
+  <div id="controle">
+    <h2>Controle da Pulseira</h2>
+    <button onclick="enviarComando('medir')">Medir</button>
+    <button onclick="enviarComando('descansar')">Descansar</button>
+
+    <h2>Batimentos em tempo real</h2>
+    <div id="bpm">--</div>
+  </div>
+
+  <script>
+    let client;
+    let id = "";
+
+    function logar() {
+      id = document.getElementById("pulseiraID").value;
+      if (!id) {
+        alert("Digite o ID da pulseira!");
+        return;
+      }
+
+      client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+
+      client.on('connect', () => {
+        alert("Conectado ao MQTT!");
+        document.getElementById("controle").style.display = "block";
+
+        // Assinar o tópico de BPM
+        client.subscribe("pulseira/" + id + "/bpm");
+      });
+
+      // Quando uma mensagem chegar (BPM do ESP32)
+      client.on('message', (topic, message) => {
+        if (topic === "pulseira/" + id + "/bpm") {
+          document.getElementById("bpm").innerText = message.toString() + " BPM";
+        }
+      });
+    }
+
+    function enviarComando(cmd) {
+      client.publish("pulseira/" + id + "/comando", cmd);
+      alert("Comando enviado: " + cmd);
+    }
+  </script>
+</body>
+</html>
